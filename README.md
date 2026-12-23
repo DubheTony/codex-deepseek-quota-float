@@ -2,7 +2,7 @@
 
 [简体中文](README.zh-CN.md)
 
-A Windows floating widget shown at the bottom-right of the VS Code window. It displays Codex 5-hour and weekly usage, reset-card count and expiry reminders, plus a DeepSeek peak/off-peak countdown. It follows VS Code workspace and agent windows, including minimize and restore.
+A Windows floating widget shown at the bottom-right of the VS Code window. It displays Codex 5-hour and weekly usage, reset-card count and expiry reminders, plus a DeepSeek peak/off-peak countdown. It is minimized while VS Code is not the foreground window, and reappears when you return.
 
 ![Screenshot preview](assets/preview.png)
 

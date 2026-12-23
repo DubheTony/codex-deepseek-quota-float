@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-浮窗显示在 VS Code 窗口右下角，展示 Codex 5 小时/本周额度、重置卡数量与到期提醒，以及 Deepseek 峰谷倒计时；跟随 VS Code 工作区和智能体窗口最小化、恢复。
+浮窗显示在 VS Code 窗口右下角，展示 Codex 5 小时/本周额度、重置卡数量与到期提醒，以及 Deepseek 峰谷倒计时；VS Code 不在前台时浮窗最小化，切回 VS Code 后重新显示。
 
 ![截图示例](assets/preview.png)
 

@@ -6,43 +6,39 @@ Add-Type @"
 using System;
 using System.Drawing;
 using System.Runtime.InteropServices;
+using System.Windows.Forms;
 public static class WindowAnchor {
     [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
-    [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hwnd);
-    [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr hwnd);
     [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr hwnd, out Rectangle bounds);
     [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr hwnd, ref Point point);
     [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
 }
-"@ -ReferencedAssemblies System.Drawing
+public class PassiveForm : Form {
+    protected override bool ShowWithoutActivation { get { return true; } }
+    protected override CreateParams CreateParams {
+        get {
+            CreateParams parameters = base.CreateParams;
+            parameters.ExStyle |= 0x08000000;
+            return parameters;
+        }
+    }
+}
+"@ -ReferencedAssemblies @('System.Drawing','System.Windows.Forms')
 function Update-Anchor {
-    if ($script:dragged) { return }
     $front = [WindowAnchor]::GetForegroundWindow()
     [uint32]$ownerId = 0
     [void][WindowAnchor]::GetWindowThreadProcessId($front,[ref]$ownerId)
-    if ((Get-Process -Id $ownerId -ErrorAction SilentlyContinue).ProcessName -eq 'Code') {
-        $script:codeWindow = $front
-    }
-    if (!$script:codeWindow -or ![WindowAnchor]::IsWindowVisible($script:codeWindow)) {
-        $candidate = Get-Process Code -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1
-        if (!$candidate) {
-            $script:codeWasMinimized = $true
-            $form.WindowState = [Windows.Forms.FormWindowState]::Minimized
-            return
-        }
-        $script:codeWindow = $candidate.MainWindowHandle
-    }
-    if ([WindowAnchor]::IsIconic($script:codeWindow)) {
-        $script:codeWasMinimized = $true
+    $foregroundProcess = Get-Process -Id $ownerId -ErrorAction SilentlyContinue
+    if ($foregroundProcess -and $foregroundProcess.Id -eq $PID) { return }
+    if (!$foregroundProcess -or $foregroundProcess.ProcessName -ne 'Code') {
         $form.WindowState = [Windows.Forms.FormWindowState]::Minimized
         return
     }
-    if ($script:codeWasMinimized) {
-        $script:codeWasMinimized = $false
-        if ($form.WindowState -eq [Windows.Forms.FormWindowState]::Minimized) {
-            $form.WindowState = [Windows.Forms.FormWindowState]::Normal
-        }
+    $script:codeWindow = $front
+    if ($form.WindowState -eq [Windows.Forms.FormWindowState]::Minimized) {
+        $form.WindowState = [Windows.Forms.FormWindowState]::Normal
     }
+    if ($script:dragged) { return }
     $rect = [Drawing.Rectangle]::Empty
     if (![WindowAnchor]::GetClientRect($script:codeWindow,[ref]$rect)) { return }
     $corner = New-Object Drawing.Point($rect.Width,$rect.Height)
@@ -51,7 +47,7 @@ function Update-Anchor {
     }
 }
 [Windows.Forms.Application]::EnableVisualStyles()
-$form = New-Object Windows.Forms.Form
+$form = New-Object PassiveForm
 $form.FormBorderStyle = 'None'
 $form.StartPosition = 'Manual'
 $form.TopMost = $true
